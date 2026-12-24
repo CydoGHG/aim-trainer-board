@@ -1,0 +1,18 @@
+{
+	"name": "aim-trainer-board",
+	"description": "Online leaderboard of the aim trainer: a Cloudflare Worker with a D1 database.",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+	},
+	"devDependencies": {
+		"wrangler": "4.136.1"
+	},
+	"cloudflare": {
+		"bindings": {
+			"DB": { "description": "The database with names and best scores. Keep the suggested name." },
+			"ADMIN_SECRET": { "description": "**Your own admin password** for removing entries. Make up at least 24 characters and keep them in your password manager. Never put them on GitHub." }
+		}
+	}
+}

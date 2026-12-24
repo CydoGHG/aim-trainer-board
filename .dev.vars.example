@@ -1,0 +1,2 @@
+# Cloudflare asks for this value when you deploy. Never write a real one into this file.
+ADMIN_SECRET=

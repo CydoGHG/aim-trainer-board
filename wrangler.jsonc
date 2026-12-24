@@ -1,0 +1,26 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "aim-trainer-board",
+	"main": "src/index.js",
+	"compatibility_date": "2025-10-08",
+	"workers_dev": true,
+	// The database. "Deploy to Cloudflare" creates it and puts the real id into your own copy of this file.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "aim-trainer-board",
+			"database_id": "55c9579e-8d28-48c1-87bf-ea9a2ee76741",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Cloudflare counts these in memory for a minute, per place. Nothing about them reaches the database.
+	"ratelimits": [
+		{ "name": "WRITES", "namespace_id": "7401", "simple": { "limit": 30, "period": 60 } },
+		{ "name": "READS", "namespace_id": "7402", "simple": { "limit": 90, "period": 60 } },
+		{ "name": "ADMINS", "namespace_id": "7403", "simple": { "limit": 10, "period": 60 } }
+	],
+	// Shortly after midnight UTC: deletes yesterday's counters.
+	"triggers": { "crons": ["5 0 * * *"] },
+	// No request logs about players.
+	"observability": { "enabled": false }
+}
