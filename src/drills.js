@@ -38,6 +38,19 @@ export const DRILLS = {
 	angle_hold: { max: 2000, hits: false, fall: 300 },
 	site_clear: { max: 18000, hits: true, fall: 300 },
 	one_tap: { max: 15200, hits: true, fall: 300 },
+	flash: { max: 1500, hits: false, fall: 300 },
+	clutch: { max: 2400, hits: false, fall: 300 },
+	friend_foe: { max: 1500, hits: false, fall: 300 },
+	smoke: { max: 1600, hits: false, fall: 300 },
+	turn_around: { max: 1400, hits: false, fall: 300 },
+	survival: { max: 6100, hits: false, fall: 300 },
+	memory: { max: 3100, hits: false, fall: 300 },
+	spray_light: { max: 20100, hits: false, fall: 300 },
+	spray_heavy: { max: 24100, hits: false, fall: 300 },
+	spray_quick: { max: 24100, hits: false, fall: 300 },
+	counter_strafe: { max: 3100, hits: false, fall: 300 },
+	peek_out: { max: 2000, hits: false, fall: 300 },
+	rooms: { max: 1600, hits: false, fall: 300 },
 };
 // Drills of the daily challenge, from src/Online/Daily.cs
 export const DAILY = [
