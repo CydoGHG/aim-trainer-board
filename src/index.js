@@ -241,7 +241,7 @@ function boardRows(env, drill) {
 }
 
 // One indexed existence check per drill, independent of the number of players.
-// The home page can open a populated board without loading 48 rankings.
+// The home page can open a populated board without loading every ranking.
 function activeDrills(env) {
 	return cached("board *", BOARD_MS, async () => {
 		const r = await env.DB.prepare(
