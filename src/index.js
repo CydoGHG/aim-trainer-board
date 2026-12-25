@@ -3,6 +3,8 @@
 import { Refuse, checkBoard, checkId, checkName, checkScore, readBody } from "./check.js";
 import { packCourse, unpackCourse } from "./course.js";
 import { DAY, KEEP_DAYS, dailyDrill, dailySeed, dayBoard } from "./daily.js";
+import { DRILLS } from "./drills.js";
+import { leaderboard } from "./page.js";
 
 const TOP = 100;
 const RANK_LIMIT = 1000; // places are told up to here
@@ -31,8 +33,14 @@ export default {
 };
 
 async function route(request, env) {
-	const path = new URL(request.url).pathname;
+	const url = new URL(request.url);
+	const path = url.pathname;
 	const method = request.method;
+	if (path === "/" && (method === "GET" || method === "HEAD")) {
+		await limit(env.READS, request);
+		const page = await leaderboard(url, (id) => boardRows(env, id), () => activeDrills(env), TOP);
+		return method === "HEAD" ? new Response(null, page) : page;
+	}
 	const read = /^\/v1\/(?:(boards)\/([a-z0-9_-]{1,64})|(courses)\/([a-z0-9_-]{1,64})\/([0-9a-f]{32})|(daily))$/.exec(path);
 	if (read) {
 		if (method !== "GET") throw new Refuse(405, "bad_method");
@@ -107,6 +115,7 @@ async function submit(request, env) {
 	const done = await env.DB.batch(work);
 	if (!old && !done[1].meta.changes && !done[3].meta.changes) throw new Refuse(429, "too_many", 3600);
 	cache.delete("board " + s.board);
+	if (Object.hasOwn(DRILLS, s.board)) cache.get("board *")?.value.add(s.board);
 	return answer(200, { best: true });
 }
 
@@ -200,7 +209,19 @@ async function getBoard(request, env, drill) {
 	checkBoard(drill, Date.now() / 1000);
 	const me = request.headers.get("X-Player");
 	if (me !== null) checkId(me);
-	const rows = await cached("board " + drill, BOARD_MS, async () => {
+	const rows = await boardRows(env, drill);
+	let rank = null;
+	if (me !== null) {
+		const at = rows.findIndex((r) => r.id === me);
+		if (at >= 0) rank = at + 1;
+		else if (rows.length >= TOP) rank = await findRank(env, drill, me);
+	}
+	return answer(200, { drill, rows, rank, rank_limit: RANK_LIMIT });
+}
+
+// Both the desktop API and the public page use this exact ordering and cache.
+function boardRows(env, drill) {
+	return cached("board " + drill, BOARD_MS, async () => {
 		const r = await env.DB.prepare(
 			"SELECT s.player AS id, p.name, s.score, s.accuracy, s.achieved, s.course IS NOT NULL AS course " +
 				"FROM scores s JOIN players p ON p.id = s.player " +
@@ -210,13 +231,17 @@ async function getBoard(request, env, drill) {
 			.all();
 		return r.results.map((x) => ({ ...x, score: x.score / 10, accuracy: x.accuracy / 10, course: x.course === 1 }));
 	});
-	let rank = null;
-	if (me !== null) {
-		const at = rows.findIndex((r) => r.id === me);
-		if (at >= 0) rank = at + 1;
-		else if (rows.length >= TOP) rank = await findRank(env, drill, me);
-	}
-	return answer(200, { drill, rows, rank, rank_limit: RANK_LIMIT });
+}
+
+// One indexed existence check per drill, independent of the number of players.
+// The home page can open a populated board without loading 48 rankings.
+function activeDrills(env) {
+	return cached("board *", BOARD_MS, async () => {
+		const r = await env.DB.prepare(
+			"SELECT d.value AS drill FROM json_each(?1) AS d WHERE EXISTS (SELECT 1 FROM scores WHERE drill = d.value)",
+		).bind(JSON.stringify(Object.keys(DRILLS))).all();
+		return new Set(r.results.map((row) => row.drill));
+	});
 }
 
 /** The score at each second of one entry. */
