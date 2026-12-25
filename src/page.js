@@ -117,18 +117,15 @@ function table(drill, rows, daily, past, problem) {
 		<tbody>${body}</tbody></table>${body ? '<p hidden id="no-player" role="status">No matching players</p>' : empty}`;
 }
 
-function help(origin) {
-	const config = encodeURIComponent(JSON.stringify({ url: origin }));
-	return `<dialog aria-labelledby="how">
+const help = `<dialog aria-labelledby="how">
 		<div class="row"><h2 id="how">How to rank</h2><button class="square" aria-label="Close" id="close">${icon("close")}</button></div>
 		<ol><li>Open <b>Leaderboard</b> in Aim Trainer for Windows and select <b>Online</b>.</li>
 			<li>Review what gets shared, then select <b>Turn on</b>. Your display name and ranked results will be public.</li>
 			<li>Finish a new ranked run at default settings or play the daily challenge. Your best score appears here.</li></ol>
 		<details><summary>Missing the Online tab?${icon("down")}</summary>
-			<p>Save <a href="data:application/json;charset=utf-8,${config}" download="online.json">online.json</a> beside <code>AimTrainer.exe</code> and reopen the trainer. The file sets the server address. You still choose whether to share scores.</p></details>
+			<p>Save <a href="/online.json" download="online.json">online.json</a> beside <code>AimTrainer.exe</code> and reopen the trainer. The file sets the server address. You still choose whether to share scores.</p></details>
 		<a class="button" href="${download}" target="_blank" rel="noopener noreferrer">${icon("download")} Get Aim Trainer</a>
 	</dialog>`;
-}
 
 // Navigation and all rows work without a client-side fetch. Search only filters local links.
 const controls = `
@@ -242,7 +239,7 @@ export async function leaderboard(url, load, populated, top) {
 		</section>
 	</div>
 </main>
-${help(url.origin)}
+${help}
 <script nonce="${nonce}">${controls}</script></body></html>`;
 	return new Response(html, {
 		status: problem ? 503 : 200,

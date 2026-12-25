@@ -36,10 +36,17 @@ async function route(request, env) {
 	const url = new URL(request.url);
 	const path = url.pathname;
 	const method = request.method;
-	if (path === "/" && (method === "GET" || method === "HEAD")) {
+	if ((path === "/" || path === "/online.json") && (method === "GET" || method === "HEAD")) {
 		await limit(env.READS, request);
-		const page = await leaderboard(url, (id) => boardRows(env, id), () => activeDrills(env), TOP);
-		return method === "HEAD" ? new Response(null, page) : page;
+		let response;
+		if (path === "/online.json") {
+			// Older installers need only the address of this Worker. Never accept a destination from the query.
+			response = answer(200, { url: url.origin });
+			response.headers.set("Content-Disposition", 'attachment; filename="online.json"');
+		} else {
+			response = await leaderboard(url, (id) => boardRows(env, id), () => activeDrills(env), TOP);
+		}
+		return method === "HEAD" ? new Response(null, response) : response;
 	}
 	const read = /^\/v1\/(?:(boards)\/([a-z0-9_-]{1,64})|(courses)\/([a-z0-9_-]{1,64})\/([0-9a-f]{32})|(daily))$/.exec(path);
 	if (read) {
